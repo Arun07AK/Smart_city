@@ -113,7 +113,9 @@ export default function InteractiveMap({
       center: [20, 78],
       zoom: 4,
       zoomControl: false,
-      attributionControl: false
+      attributionControl: false,
+      // One canvas for all shapes instead of one page element each: city files have thousands.
+      preferCanvas: true
     });
 
     // Free, no-key OpenStreetMap tiles, recolored to a calm dark map via
