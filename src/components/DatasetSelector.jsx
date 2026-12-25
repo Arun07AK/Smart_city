@@ -4,7 +4,7 @@ import { api } from '../utils/api';
 
 // Dropdown on the dashboard for choosing which GeoJSON the map and analysis show:
 // the built-in sample, or any file saved to the signed-in user's account.
-export default function DatasetSelector({ activeSourceId, refreshKey, onSelectSample, onSelectFile }) {
+export default function DatasetSelector({ activeSourceId, openFileName, saveProblem, refreshKey, onSelectSample, onSelectFile }) {
   const [files, setFiles] = useState([]);
   const [loadingId, setLoadingId] = useState(null);
   const [error, setError] = useState('');
@@ -44,6 +44,9 @@ export default function DatasetSelector({ activeSourceId, refreshKey, onSelectSa
         className="flex-1 min-w-[220px] max-w-md px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-medium text-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
       >
         <option value="sample">Sample: Patiala Sector 4 (built-in)</option>
+        {String(activeSourceId).startsWith('custom-') && (
+          <option value={activeSourceId}>{openFileName} — not saved</option>
+        )}
         {files.map((f) => (
           <option key={f.id} value={String(f.id)}>
             {f.name} — {f.featureCount} features
@@ -52,7 +55,8 @@ export default function DatasetSelector({ activeSourceId, refreshKey, onSelectSa
       </select>
       {loadingId !== null && <Loader2 className="w-4 h-4 animate-spin text-neutral-400" />}
       {error && <span className="text-xs text-rose-600">{error}</span>}
-      {files.length === 0 && (
+      {saveProblem && <p role="alert" className="text-xs text-rose-600 basis-full">{saveProblem}</p>}
+      {files.length === 0 && !saveProblem && (
         <span className="text-[11px] text-neutral-400">Upload a GeoJSON file and it will appear here.</span>
       )}
     </div>

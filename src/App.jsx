@@ -40,8 +40,11 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [savedFilesVersion, setSavedFilesVersion] = useState(0);
-  // Which GeoJSON is on the map: 'sample' or a saved file's id
+  // Which GeoJSON is on the map: 'sample', a saved file's id, or 'custom-…' while
+  // an uploaded file is not saved
   const [activeSourceId, setActiveSourceId] = useState('sample');
+  // Why the last uploaded file could not be saved ('' = no problem)
+  const [saveProblem, setSaveProblem] = useState('');
 
   useEffect(() => {
     api.me().then((d) => setUser(d.user)).catch(() => {}).finally(() => setAuthChecked(true));
@@ -137,6 +140,8 @@ export default function App() {
 
       setCurrentDataset(customDataset);
       setUploadAnalysis(analysis);
+      setActiveSourceId(customDataset.id);
+      setSaveProblem('');
       // The built-in issues, recommendations, gap zones and proposed sites belong
       // to the sample dataset only; never show them for a user's own data.
       setIssues([]);
@@ -157,10 +162,14 @@ export default function App() {
       if (!alreadySaved) {
         api.saveFile({ name: fileName, sizeLabel: fileSize, geojson: geoJsonData })
           .then(({ id }) => {
-            setActiveSourceId(id);
+            // Another dataset may have been opened while this one was being saved.
+            setActiveSourceId((current) => (current === customDataset.id ? id : current));
             setSavedFilesVersion((v) => v + 1);
           })
-          .catch((err) => console.error('Could not save GeoJSON file:', err));
+          .catch((err) => setSaveProblem(
+            `"${fileName}" was not saved, so it will be gone when you leave this page. ${
+              err.status === 413 ? 'Files over 50 MB cannot be saved.' : err.message}`
+          ));
       }
 
       // Input has been provided — move on to the main dashboard.
@@ -180,6 +189,7 @@ export default function App() {
   // Reset to default Patiala Sector Sample
   const handleResetToSample = () => {
     setActiveSourceId('sample');
+    setSaveProblem('');
     setUploadAnalysis(null);
     setCurrentDataset(patialaSectorDataset);
     setCurrentFileMeta({
@@ -343,6 +353,8 @@ export default function App() {
           ) : (<>
           <DatasetSelector
             activeSourceId={activeSourceId}
+            openFileName={currentFileMeta.name}
+            saveProblem={saveProblem}
             refreshKey={savedFilesVersion}
             onSelectSample={handleResetToSample}
             onSelectFile={handleOpenSavedFile}

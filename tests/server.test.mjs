@@ -74,6 +74,10 @@ test('npm start serves the built page, sign-in and saved files', async () => {
     const geojson = { type: 'FeatureCollection', features: [] };
     const { id } = await (await send('/api/files', 'POST', { name: 'a.geojson', geojson }, cookie)).json();
     assert.deepEqual((await (await send('/api/files/' + id, 'GET', null, cookie)).json()).geojson, geojson);
+
+    // The app shows its "over 50 MB" message for this answer.
+    const tooBig = await send('/api/files', 'POST', { name: 'big.geojson', geojson: { features: ['x'.repeat(50 * 1024 * 1024)] } }, cookie);
+    assert.equal(tooBig.status, 413);
   } finally {
     await app.stop();
   }

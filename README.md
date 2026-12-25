@@ -42,6 +42,7 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
 
 3. **GeoJSON Upload & Data Availability Check**
    - Drag-and-drop file upload zone supporting `.geojson` and `.json` files
+   - Files up to 50 MB are saved to your account; a larger file opens but is not saved, and the app says so
    - Real-time layer detection cards:
      - ✓ Buildings (footprint polygons)
      - ✓ Roads (arterial & local links)

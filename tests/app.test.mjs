@@ -52,10 +52,17 @@ async function until(check, what) {
   assert.fail(`never happened: ${what}\nScreen: ${screen()}`);
 }
 
+let answerToSave;
 async function openApp() {
-  globalThis.fetch = async (url) => Response.json(
-    url === '/api/me' ? { user: { fullName: 'Test User', role: 'Planner' } } : { files: [] }
-  );
+  let files = [];
+  answerToSave = () => Response.json({ id: 7 }, { status: 201 });
+  globalThis.fetch = async (url, { method } = {}) => {
+    if (url === '/api/me') return Response.json({ user: { fullName: 'Test User', role: 'Planner' } });
+    if (method !== 'POST') return Response.json({ files });
+    const answer = await answerToSave();
+    if (answer.ok) files = [{ id: 7, name: 'delhi.geojson', featureCount: 4 }];
+    return answer;
+  };
   document.body.innerHTML = '<div id="root"></div>';
   root = createRoot(document.getElementById('root'));
   root.render(h(App));
@@ -171,4 +178,40 @@ test('upload: choosing a study area goes back to the sample, not a renamed uploa
   await until(() => screen().includes('metro_zone_east_density.geojson'), 'the study area');
   assert.doesNotMatch(document.querySelector('aside').textContent, /delhi/);
   assert.equal(cardCount('Total Issues Detected'), sample.detectedIssues.length);
+});
+
+const chosenFile = () => document.querySelector('#dataset-select').selectedOptions[0]?.textContent;
+
+test('save: a file that is too big to save says so, and is not called the sample', async () => {
+  await openSample();
+  answerToSave = () => new Response('<html>Payload Too Large</html>', { status: 413 });
+  await upload();
+  const message = await until(() => document.querySelector('[role=alert]')?.textContent, 'a message');
+  assert.match(message, /"delhi\.geojson" was not saved.*over 50 MB/);
+  assert.match(chosenFile(), /^delhi\.geojson.*not saved/);
+});
+
+test('save: any other failure is shown with its reason, and goes away with the next file', async () => {
+  await openSample();
+  answerToSave = () => Response.json({ error: 'Session expired' }, { status: 401 });
+  await upload();
+  assert.match(await until(() => document.querySelector('[role=alert]')?.textContent, 'a message'), /was not saved.*Session expired/);
+
+  answerToSave = () => Response.json({ id: 7 }, { status: 201 });
+  await upload();
+  await until(() => /4 features/.test(chosenFile()), 'the saved file in the list');
+  assert.equal(document.querySelector('[role=alert]'), null);
+});
+
+test('save: going back to the sample while a file is being saved stays on the sample', async () => {
+  await openSample();
+  let finishSaving;
+  answerToSave = () => new Promise((resolve) => { finishSaving = () => resolve(Response.json({ id: 7 }, { status: 201 })); });
+  await upload();
+  button('Upload GeoJSON').click();
+  (await until(() => button('sample dataset'), 'the sample button')).click();
+  await until(() => button('Detected Issues ('), 'the sample on the dashboard');
+  finishSaving();
+  await until(() => /delhi\.geojson/.test(document.querySelector('#dataset-select').textContent), 'the saved file in the list');
+  assert.match(chosenFile(), /^Sample/);
 });
