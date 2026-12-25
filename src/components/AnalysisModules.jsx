@@ -13,9 +13,12 @@ import {
 
 export default function AnalysisModules({
   powerAvailable,
+  issues,
   onFilterCategory,
   onFocusGap
 }) {
+  const issuesIn = (category) => issues.filter((i) => i.category === category).length;
+
   return (
     <section className="space-y-3 font-mono">
       <div className="flex items-center justify-between text-xs">
@@ -72,7 +75,7 @@ export default function AnalysisModules({
             <div className="flex items-center justify-between mb-2 text-xs">
               <span className="text-rose-600 font-bold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                3 Issues Detected
+                {issuesIn('Water & Drainage')} Issues Detected
               </span>
               <span className="text-neutral-400 text-[10px]">Severity 7.8</span>
             </div>
@@ -227,7 +230,7 @@ export default function AnalysisModules({
             <div className="flex items-center justify-between mb-2 text-xs">
               <span className="text-rose-600 font-bold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                5 Potential Gaps Detected
+                {issuesIn('Healthcare')} Potential Gaps Detected
               </span>
               <span className="text-neutral-400 text-[10px]">Severity 8.5</span>
             </div>
@@ -286,7 +289,7 @@ export default function AnalysisModules({
             <div className="flex items-center justify-between mb-2 text-xs">
               <span className="text-amber-600 font-bold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                4 Potential Gaps Detected
+                {issuesIn('Education')} Potential Gaps Detected
               </span>
               <span className="text-neutral-400 text-[10px]">Severity 6.2</span>
             </div>

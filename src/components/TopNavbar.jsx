@@ -14,6 +14,7 @@ import {
   Clock,
   Building2
 } from 'lucide-react';
+import { NOT_WORKED_OUT } from '../utils/geoJsonAnalyzer';
 
 export default function TopNavbar({
   selectedArea,
@@ -48,7 +49,9 @@ export default function TopNavbar({
     { id: 'greenfield-c', name: 'Greenfield Smart District Zone C', subtitle: 'Full Telemetry Grid Layout' }
   ];
 
-  const notifications = [
+  // No study area is selected while an uploaded file is open; the alerts below
+  // belong to the sample.
+  const notifications = !selectedArea ? [] : [
     {
       id: 1,
       title: 'Healthcare Gap Detected',
@@ -72,7 +75,7 @@ export default function TopNavbar({
     }
   ];
 
-  const currentAreaObj = areas.find(a => a.id === selectedArea) || areas[0];
+  const currentAreaObj = areas.find(a => a.id === selectedArea) || { name: 'Uploaded file' };
 
   return (
     <header className="bg-[#0e2a47] text-white sticky top-0 z-40 select-none px-6 py-3">
@@ -170,9 +173,9 @@ export default function TopNavbar({
               title="Notifications"
             >
               <Bell className="w-4 h-4" />
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-[#0e2a47]">
-                3
-              </span>
+              {notifications.length > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-[#0e2a47]">
+                {notifications.length}
+              </span>}
             </button>
 
             {showNotifications && (
@@ -184,6 +187,7 @@ export default function TopNavbar({
                   </button>
                 </div>
                 <div className="space-y-2 mt-2 max-h-60 overflow-y-auto">
+                  {notifications.length === 0 && <p className="text-[11px] text-neutral-600">{NOT_WORKED_OUT}</p>}
                   {notifications.map((n) => (
                     <div key={n.id} className="p-2 bg-neutral-50 rounded border border-neutral-200 text-xs">
                       <div className="flex justify-between items-center mb-1">

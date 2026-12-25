@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import AuthPage from './components/AuthPage';
 import SavedFilesPage from './components/SavedFilesPage';
 import DatasetSelector from './components/DatasetSelector';
@@ -15,6 +16,7 @@ import RecommendationsList from './components/RecommendationsList';
 import PriorityCharts from './components/PriorityCharts';
 import AnalysisHistory from './components/AnalysisHistory';
 import ReportModal from './components/ReportModal';
+import NotWorkedOut from './components/NotWorkedOut';
 
 import {
   AlertOctagon,
@@ -32,15 +34,18 @@ import {
   mapInterventions as defaultMapInterventions,
   analysisHistoryLog
 } from './data/sampleDatasets';
-import { analyzeGeoJsonData } from './utils/geoJsonAnalyzer';
+import { analyzeGeoJsonData, withPowerSwitch } from './utils/geoJsonAnalyzer';
 
 export default function App() {
   // Signed-in user (null = signed out); authChecked flips once /api/me answers.
   const [user, setUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [savedFilesVersion, setSavedFilesVersion] = useState(0);
-  // Which GeoJSON is on the map: 'sample' or a saved file's id
+  // Which GeoJSON is on the map: 'sample', a saved file's id, or 'custom-…' while
+  // an uploaded file is not saved
   const [activeSourceId, setActiveSourceId] = useState('sample');
+  // Why the last uploaded file could not be saved ('' = no problem)
+  const [saveProblem, setSaveProblem] = useState('');
 
   useEffect(() => {
     api.me().then((d) => setUser(d.user)).catch(() => {}).finally(() => setAuthChecked(true));
@@ -67,6 +72,7 @@ export default function App() {
 
   // Result of analysing an uploaded file (null while the built-in sample is loaded)
   const [uploadAnalysis, setUploadAnalysis] = useState(null);
+  const isSample = !uploadAnalysis;
 
   // Power Outage Telemetry Simulation
   const [powerSimulated, setPowerSimulated] = useState(false);
@@ -90,16 +96,7 @@ export default function App() {
   // Data Availability state
   const dataAvailability = useMemo(() => {
     const base = uploadAnalysis ? uploadAnalysis.dataAvailability : initialMetrics.dataAvailability;
-    return {
-      ...base,
-      power: {
-        ...base.power,
-        available: powerSimulated,
-        count: powerSimulated ? 14 : 0,
-        status: powerSimulated ? 'verified' : 'missing',
-        detail: powerSimulated ? '14 telemetry feeds verified (Simulated)' : 'Not Available'
-      }
-    };
+    return withPowerSwitch(base, powerSimulated);
   }, [powerSimulated, uploadAnalysis]);
 
   // Compute live summary counts
@@ -114,11 +111,15 @@ export default function App() {
       else low++;
     });
 
+    // These keys must match the props SummaryMetrics reads. They did not:
+    // the component was passed `summaryCounts.highPriority` and friends, which
+    // were undefined, so React fell back to its hardcoded defaults of 6/11/7.
+    // The dashboard then showed a total of 12 beside a breakdown summing to 24.
     return {
       totalIssues: issues.length,
-      high,
-      medium,
-      low,
+      highPriority: high,
+      mediumPriority: medium,
+      lowPriority: low,
       recommendationsCount: recommendations.length
     };
   }, [issues, recommendations]);
@@ -140,8 +141,13 @@ export default function App() {
 
       setCurrentDataset(customDataset);
       setUploadAnalysis(analysis);
-      // The built-in gap zones and proposed sites belong to the sample dataset only;
-      // never draw them over a user's own data.
+      setActiveSourceId(customDataset.id);
+      setSaveProblem('');
+      // The built-in issues, recommendations, gap zones and proposed sites belong
+      // to the sample dataset only; never show them for a user's own data.
+      setIssues([]);
+      setRecommendations([]);
+      setFocusedLocation(null);
       setMapGapZones([]);
       setMapInterventions([]);
       setCurrentFileMeta({
@@ -157,10 +163,14 @@ export default function App() {
       if (!alreadySaved) {
         api.saveFile({ name: fileName, sizeLabel: fileSize, geojson: geoJsonData })
           .then(({ id }) => {
-            setActiveSourceId(id);
+            // Another dataset may have been opened while this one was being saved.
+            setActiveSourceId((current) => (current === customDataset.id ? id : current));
             setSavedFilesVersion((v) => v + 1);
           })
-          .catch((err) => console.error('Could not save GeoJSON file:', err));
+          .catch((err) => setSaveProblem(
+            `"${fileName}" was not saved, so it will be gone when you leave this page. ${
+              err.status === 413 ? 'Files over 50 MB cannot be saved.' : err.message}`
+          ));
       }
 
       // Input has been provided — move on to the main dashboard.
@@ -180,6 +190,7 @@ export default function App() {
   // Reset to default Patiala Sector Sample
   const handleResetToSample = () => {
     setActiveSourceId('sample');
+    setSaveProblem('');
     setUploadAnalysis(null);
     setCurrentDataset(patialaSectorDataset);
     setCurrentFileMeta({
@@ -205,9 +216,9 @@ export default function App() {
   // Switch Study Area
   const handleSelectArea = (areaId) => {
     setSelectedAreaId(areaId);
-    if (areaId === 'patiala-sector-4') {
-      handleResetToSample();
-    } else if (areaId === 'metro-east') {
+    // The study areas show the sample's data, so leave an uploaded file first.
+    handleResetToSample();
+    if (areaId === 'metro-east') {
       setCurrentFileMeta({
         name: 'metro_zone_east_density.geojson',
         size: '220.4 KB',
@@ -257,8 +268,11 @@ export default function App() {
   const handleNavigate = (navId) => {
     setActiveNav(navId);
 
+    // Everything but these two pages is a part of the dashboard. Show it right
+    // away, so that the part to scroll to is there.
+    if (navId !== 'files' && navId !== 'upload') flushSync(() => setPage('dashboard'));
+
     if (navId === 'dashboard') {
-      setPage('dashboard');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (navId === 'files') {
       setPage('files');
@@ -316,6 +330,8 @@ export default function App() {
     <div className="min-h-screen bg-neutral-50 text-neutral-900 flex antialiased">
       {/* Left Sidebar */}
       <Sidebar
+        issueCount={isSample ? issues.length : null}
+        recommendationCount={isSample ? recommendations.length : null}
         activeNav={activeNav}
         onNavigate={handleNavigate}
         datasetName={currentDataset.name}
@@ -327,7 +343,7 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
         <TopNavbar
-          selectedArea={selectedAreaId}
+          selectedArea={isSample ? selectedAreaId : null}
           onSelectArea={handleSelectArea}
           powerSimulated={powerSimulated}
           onTogglePowerSimulation={() => setPowerSimulated(!powerSimulated)}
@@ -341,6 +357,8 @@ export default function App() {
           ) : (<>
           <DatasetSelector
             activeSourceId={activeSourceId}
+            openFileName={currentFileMeta.name}
+            saveProblem={saveProblem}
             refreshKey={savedFilesVersion}
             onSelectSample={handleResetToSample}
             onSelectFile={handleOpenSavedFile}
@@ -365,24 +383,26 @@ export default function App() {
           </div>
 
           {/* 3. Analysis Summary Metrics Dashboard */}
-          <SummaryMetrics
+          {isSample && <SummaryMetrics
             totalIssues={summaryCounts.totalIssues}
             highPriority={summaryCounts.highPriority}
             mediumPriority={summaryCounts.mediumPriority}
             lowPriority={summaryCounts.lowPriority}
             recommendationsCount={summaryCounts.recommendationsCount}
             activePriorityFilter={priorityFilter}
+            onShowRecommendations={() => handleNavigate('recommendations')}
             onSelectPriorityFilter={(prio) => {
               setPriorityFilter(prio);
               setActiveDetailTab('issues');
               const el = document.getElementById('tabbed-details-section');
               if (el) el.scrollIntoView({ behavior: 'smooth' });
             }}
-          />
+          />}
 
           {/* 4. Primary Infrastructure Analysis Modules (Water, Power, Healthcare, Education) */}
-          <AnalysisModules
+          {isSample && <AnalysisModules
             powerAvailable={powerSimulated}
+            issues={issues}
             onFilterCategory={(cat) => {
               setCategoryFilter(cat);
               setActiveDetailTab('issues');
@@ -390,7 +410,7 @@ export default function App() {
               if (el) el.scrollIntoView({ behavior: 'smooth' });
             }}
             onFocusGap={handleFocusOnMap}
-          />
+          />}
 
           {/* 5. Clean Tabbed Detail Section (Eliminates vertical clutter!) */}
           <div id="tabbed-details-section" className="space-y-4 pt-2">
@@ -406,7 +426,7 @@ export default function App() {
                   }`}
                 >
                   <AlertOctagon className="w-3.5 h-3.5" />
-                  <span>Detected Issues ({issues.length})</span>
+                  <span>Detected Issues{isSample && ` (${issues.length})`}</span>
                 </button>
 
                 <button
@@ -418,7 +438,7 @@ export default function App() {
                   }`}
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
-                  <span>Recommendations ({recommendations.length})</span>
+                  <span>Recommendations{isSample && ` (${recommendations.length})`}</span>
                 </button>
 
                 <button
@@ -452,7 +472,9 @@ export default function App() {
             </div>
 
             {/* Render ONLY Active Tab content for maximum cleanliness and zero clutter */}
-            {activeDetailTab === 'issues' && (
+            {!isSample && activeDetailTab !== 'history' && <NotWorkedOut />}
+
+            {isSample && activeDetailTab === 'issues' && (
               <DetectedIssuesTable
                 issues={issues}
                 categoryFilter={categoryFilter}
@@ -463,14 +485,14 @@ export default function App() {
               />
             )}
 
-            {activeDetailTab === 'recommendations' && (
+            {isSample && activeDetailTab === 'recommendations' && (
               <RecommendationsList
                 recommendations={recommendations}
                 onFocusOnMap={handleFocusOnMap}
               />
             )}
 
-            {activeDetailTab === 'visuals' && (
+            {isSample && activeDetailTab === 'visuals' && (
               <PriorityCharts
                 issues={issues}
                 powerAvailable={powerSimulated}
@@ -511,6 +533,7 @@ export default function App() {
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
         datasetName={currentDataset.name}
+        isSample={isSample}
         dataAvailability={dataAvailability}
         issues={issues}
         recommendations={recommendations}

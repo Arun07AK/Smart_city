@@ -343,11 +343,6 @@ export const patialaSectorDataset = {
 
 // Summary metrics & official recommendations for Patiala Sector 4 (Default View)
 export const initialMetrics = {
-  totalIssues: 24,
-  highPriority: 6,
-  mediumPriority: 11,
-  lowPriority: 7,
-  recommendationsCount: 18,
   dataAvailability: {
     buildings: { available: true, count: 142, label: 'Buildings (Footprints & Clusters)', status: 'verified' },
     roads: { available: true, count: 86, label: 'Road Network (Arterial & Local)', status: 'verified' },
@@ -670,8 +665,8 @@ export const analysisHistoryLog = [
     title: 'Patiala Sector 4 Analysis',
     date: 'September 2026',
     analyst: 'Chief Urban Planning Directorate',
-    recommendationsCount: 18,
-    issuesCount: 24,
+    recommendationsCount: recommendations.length,
+    issuesCount: detectedIssues.length,
     status: 'Active Snapshot',
     coverageScore: '74.2%',
     dataCompleteness: '6 / 7 Categories Available (Power Outage Telemetry Omitted)'

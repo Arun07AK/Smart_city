@@ -21,6 +21,8 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
 > 
 > If essential telemetry (such as power outages or drainage networks) is absent, the system **marks the respective analysis module as "Data Unavailable" and locks it** rather than interpolating or inventing false infrastructure.
 > 
+> For an uploaded file, the app shows what it reads from the file: the map, the region and the number of features in each layer. Issues, alerts, scores and recommendations are **not worked out for uploaded files yet**, and the dashboard and the report say so. The figures quoted below belong to the built-in sample.
+> 
 > A demo toggle (*"Simulate Power Feed"*) is provided in the top navigation bar so evaluators can inspect system behavior both when telemetry is missing and when live feeds are present.
 
 ---
@@ -40,6 +42,7 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
 
 3. **GeoJSON Upload & Data Availability Check**
    - Drag-and-drop file upload zone supporting `.geojson` and `.json` files
+   - Files up to 50 MB are saved to your account; a larger file opens but is not saved, and the app says so
    - Real-time layer detection cards:
      - ✓ Buildings (footprint polygons)
      - ✓ Roads (arterial & local links)
@@ -50,23 +53,23 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
      - ⚠ Power Outage Data (prominent warning card and locked state when telemetry is absent)
 
 4. **Interactive GIS Map Viewer**
-   - Built with Leaflet on CartoDB Positron dark basemaps
+   - Built with Leaflet on OpenStreetMap map tiles
    - Multi-category layer switcher: Roads, Buildings, Water pipelines, Drainage, Healthcare (with 1.5km catchment buffers), Education (with 1.2km catchment buffers), Infrastructure Gap Zones, and Proposed Interventions
    - Clickable popups with rich municipal metrics
    - Floating legend and reset view control
 
 5. **Summary Metrics Dashboard**
-   - Total Issues Detected: **24**
-   - High Priority: **6**
-   - Medium Priority: **11**
-   - Low Priority: **7**
-   - Recommendations Generated: **18**
+   - Total Issues Detected: **12**
+   - High Priority: **4**
+   - Medium Priority: **5**
+   - Low Priority: **3**
+   - Recommendations Generated: **6**
    - Click-to-filter interaction linking metrics to table and map
 
 6. **Primary Infrastructure Modules**
-   - 💧 **Water & Drainage**: 78.4% coverage, 3 issues detected
+   - 💧 **Water & Drainage**: 78.4% coverage, 4 issues detected
    - ⚡ **Power Outages**: Locked unavailable state when data is absent; full telemetry view when simulated
-   - 🏥 **Healthcare Services**: 68.2% 15-min catchment, 5 potential service gaps
+   - 🏥 **Healthcare Services**: 68.2% 15-min catchment, 4 potential service gaps
    - 🎓 **Education Services**: 72.1% walking radius, 4 potential service gaps
    - 🚗 Roads & 🏢 Buildings supporting infrastructure indicators
 
@@ -83,7 +86,6 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
      - Severity Score (meter)
      - Priority Badge (🔴 HIGH / 🟡 MEDIUM / 🟢 LOW)
      - Suggested Action
-     - Estimated Budget & Population Impact
      - **"View on Map"** trigger (pans, zooms, and highlights zone on Leaflet)
 
 9. **Priority Visualizations**
@@ -92,7 +94,7 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
    - Responsive dark-mode styling via Chart.js
 
 10. **Analysis History & Audit Reports**
-    - Archive of past sector analyses (Patiala Sector, Metro East, Greenfield District)
+    - Sample archive of past sector analyses (Patiala Sector, Metro East, Greenfield District)
     - Full report export modal with JSON download and print/PDF formatting
 
 ---
@@ -113,12 +115,20 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
 # 1. Install dependencies
 npm install
 
-# 2. Start the development server
+# 2. Start the app (builds it, then serves the built files)
+npm start
+# or, while changing the code, start the development server
 npm run dev
-# or run the background server
-node serve.js
 
 # 3. Open in browser
 http://localhost:5173
 ```
+
+Both commands answer only on the computer they run on. To let other devices on your network open the app, run:
+
+```bash
+npm start -- --host
+```
+
+Then open `http://<this computer's network address>:5173` on the other device. Everyone on that network can reach the app while it runs, and the connection is not encrypted, so do this only on a network you trust.
 

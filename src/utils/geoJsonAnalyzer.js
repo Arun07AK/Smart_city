@@ -45,6 +45,11 @@ export function classifyFeature(feature) {
   return null;
 }
 
+// The app reads the layers, counts and region of an uploaded file. Everything
+// beyond that exists for the sample dataset only, and the screens say so.
+export const NOT_WORKED_OUT =
+  'Issues, alerts, scores and recommendations are not worked out for uploaded files yet.';
+
 export function analyzeGeoJsonData(geoJsonPayload) {
   if (!geoJsonPayload || !geoJsonPayload.features || !Array.isArray(geoJsonPayload.features)) {
     throw new Error('Invalid GeoJSON: Payload must contain a FeatureCollection with an array of features.');
@@ -141,6 +146,23 @@ export function analyzeGeoJsonData(geoJsonPayload) {
     counts,
     dataAvailability,
     detectedCategories
+  };
+}
+
+// Apply the "Simulate Power Feed" switch. Power data that is really in the file
+// keeps its own numbers; the made-up feed is only for files without any.
+export function withPowerSwitch(dataAvailability, on) {
+  const { power } = dataAvailability;
+  if (on && power.available) return dataAvailability;
+  return {
+    ...dataAvailability,
+    power: {
+      ...power,
+      available: on,
+      count: on ? 14 : 0,
+      status: on ? 'verified' : 'missing',
+      detail: on ? '14 telemetry feeds verified (Simulated)' : 'Not Available'
+    }
   };
 }
 
