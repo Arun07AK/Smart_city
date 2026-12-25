@@ -53,7 +53,7 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
      - ⚠ Power Outage Data (prominent warning card and locked state when telemetry is absent)
 
 4. **Interactive GIS Map Viewer**
-   - Built with Leaflet on CartoDB Positron dark basemaps
+   - Built with Leaflet on OpenStreetMap map tiles
    - Multi-category layer switcher: Roads, Buildings, Water pipelines, Drainage, Healthcare (with 1.5km catchment buffers), Education (with 1.2km catchment buffers), Infrastructure Gap Zones, and Proposed Interventions
    - Clickable popups with rich municipal metrics
    - Floating legend and reset view control
@@ -86,7 +86,6 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
      - Severity Score (meter)
      - Priority Badge (🔴 HIGH / 🟡 MEDIUM / 🟢 LOW)
      - Suggested Action
-     - Estimated Budget & Population Impact
      - **"View on Map"** trigger (pans, zooms, and highlights zone on Leaflet)
 
 9. **Priority Visualizations**
