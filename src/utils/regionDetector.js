@@ -29,7 +29,7 @@ export function detectRegion(geoJson) {
   let swapped = 0;
 
   features.forEach((f) => {
-    walkGeometry(f.geometry, ([lng, lat]) => {
+    walkGeometry(f?.geometry, ([lng, lat]) => {
       if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
       if (Math.abs(lng) > 180 || Math.abs(lat) > 90) {
         // Lat/lon swapped (lat value too big to be a latitude but valid longitude)?
