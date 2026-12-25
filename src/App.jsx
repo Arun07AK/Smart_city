@@ -390,6 +390,7 @@ export default function App() {
             lowPriority={summaryCounts.lowPriority}
             recommendationsCount={summaryCounts.recommendationsCount}
             activePriorityFilter={priorityFilter}
+            onShowRecommendations={() => handleNavigate('recommendations')}
             onSelectPriorityFilter={(prio) => {
               setPriorityFilter(prio);
               setActiveDetailTab('issues');

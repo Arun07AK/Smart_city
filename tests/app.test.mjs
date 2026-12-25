@@ -238,3 +238,11 @@ for (const [link, section, tab] of [
     if (tab) await until(() => openTab().startsWith(tab), `the ${tab} tab`);
   });
 }
+
+test('the "View solutions" card opens the Recommendations tab', async () => {
+  await openSample();
+  assert.match(openTab(), /^Detected Issues/);
+  button('View solutions').click();
+  await until(() => openTab().startsWith('Recommendations'), 'the Recommendations tab');
+  assert.equal(scrolledTo, 'tabbed-details-section');
+});

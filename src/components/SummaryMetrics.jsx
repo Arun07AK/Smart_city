@@ -20,7 +20,8 @@ export default function SummaryMetrics({
   lowPriority = 0,
   recommendationsCount = 0,
   activePriorityFilter,
-  onSelectPriorityFilter
+  onSelectPriorityFilter,
+  onShowRecommendations
 }) {
   const cards = [
     {
@@ -104,8 +105,7 @@ export default function SummaryMetrics({
               key={card.id}
               onClick={() => {
                 if (card.id === 'RECOMMENDATIONS') {
-                  const el = document.getElementById('tabbed-details-section');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  onShowRecommendations();
                 } else {
                   onSelectPriorityFilter(card.id);
                 }
