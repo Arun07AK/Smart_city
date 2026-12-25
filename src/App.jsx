@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import AuthPage from './components/AuthPage';
 import SavedFilesPage from './components/SavedFilesPage';
 import DatasetSelector from './components/DatasetSelector';
@@ -267,8 +268,11 @@ export default function App() {
   const handleNavigate = (navId) => {
     setActiveNav(navId);
 
+    // Everything but these two pages is a part of the dashboard. Show it right
+    // away, so that the part to scroll to is there.
+    if (navId !== 'files' && navId !== 'upload') flushSync(() => setPage('dashboard'));
+
     if (navId === 'dashboard') {
-      setPage('dashboard');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (navId === 'files') {
       setPage('files');

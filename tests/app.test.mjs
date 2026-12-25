@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const leftOut = /components\/(InteractiveMap|PriorityCharts)$/;
-let vite, h, createRoot, App, sample, root;
+let vite, h, createRoot, App, sample, root, scrolledTo;
 
 before(async () => {
   const window = new Window({ url: 'http://localhost:5173' });
@@ -18,6 +18,7 @@ before(async () => {
     window, document: window.document, File: window.File, Event: window.Event, scrollTo() {}
   });
   window.scrollTo = () => {};
+  window.Element.prototype.scrollIntoView = function () { scrolledTo = this.id; };
 
   vite = await createServer({
     configFile: false,
@@ -215,3 +216,25 @@ test('save: going back to the sample while a file is being saved stays on the sa
   await until(() => /delhi\.geojson/.test(document.querySelector('#dataset-select').textContent), 'the saved file in the list');
   assert.match(chosenFile(), /^Sample/);
 });
+
+const menu = (label) => [...document.querySelectorAll('aside button')].find((b) => b.textContent.includes(label));
+const openTab = () => document.querySelector('#tabbed-details-section button.bg-blue-600')?.textContent ?? '';
+
+for (const [link, section, tab] of [
+  ['Map Analysis', 'interactive-map-section'],
+  ['Infrastructure Issues', 'tabbed-details-section', 'Detected Issues'],
+  ['Recommendations', 'tabbed-details-section', 'Recommendations'],
+  ['Priority Visuals', 'tabbed-details-section', 'Priority Visuals'],
+  ['Analysis History', 'tabbed-details-section', 'Analysis History']
+]) {
+  test(`menu: "${link}" works from the Saved Files page`, async () => {
+    await openSample();
+    menu('Saved Files').click();
+    await until(() => !document.getElementById(section), 'the Saved Files page');
+    scrolledTo = null;
+    menu(link).click();
+    await until(() => document.getElementById(section), `the dashboard after "${link}"`);
+    assert.equal(scrolledTo, section);
+    if (tab) await until(() => openTab().startsWith(tab), `the ${tab} tab`);
+  });
+}
