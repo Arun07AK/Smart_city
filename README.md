@@ -115,12 +115,20 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
 # 1. Install dependencies
 npm install
 
-# 2. Start the development server
+# 2. Start the app (builds it, then serves the built files)
+npm start
+# or, while changing the code, start the development server
 npm run dev
-# or run the background server
-node serve.js
 
 # 3. Open in browser
 http://localhost:5173
 ```
+
+Both commands answer only on the computer they run on. To let other devices on your network open the app, run:
+
+```bash
+npm start -- --host
+```
+
+Then open `http://<this computer's network address>:5173` on the other device. Everyone on that network can reach the app while it runs, and the connection is not encrypted, so do this only on a network you trust.
 

@@ -166,11 +166,13 @@ export function createApi() {
   return api;
 }
 
-export function startApiServer(port = 3001) {
+// Listens on this machine only unless another host is given. With staticDir, the
+// built app is served from the same address as the API.
+export function startApiServer(port = 3001, host = '127.0.0.1', staticDir) {
   const app = express();
   app.use('/api', createApi());
-  return new Promise((resolve) => app.listen(port, () => {
-    console.log(`CivicPulse API listening at http://localhost:${port}`);
-    resolve();
-  }));
+  if (staticDir) app.use(express.static(staticDir));
+  return new Promise((resolve, reject) => {
+    const server = app.listen(port, host, (err) => (err ? reject(err) : resolve(server)));
+  });
 }
