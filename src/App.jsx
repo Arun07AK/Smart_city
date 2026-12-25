@@ -32,7 +32,7 @@ import {
   mapInterventions as defaultMapInterventions,
   analysisHistoryLog
 } from './data/sampleDatasets';
-import { analyzeGeoJsonData } from './utils/geoJsonAnalyzer';
+import { analyzeGeoJsonData, withPowerSwitch } from './utils/geoJsonAnalyzer';
 
 export default function App() {
   // Signed-in user (null = signed out); authChecked flips once /api/me answers.
@@ -90,16 +90,7 @@ export default function App() {
   // Data Availability state
   const dataAvailability = useMemo(() => {
     const base = uploadAnalysis ? uploadAnalysis.dataAvailability : initialMetrics.dataAvailability;
-    return {
-      ...base,
-      power: {
-        ...base.power,
-        available: powerSimulated,
-        count: powerSimulated ? 14 : 0,
-        status: powerSimulated ? 'verified' : 'missing',
-        detail: powerSimulated ? '14 telemetry feeds verified (Simulated)' : 'Not Available'
-      }
-    };
+    return withPowerSwitch(base, powerSimulated);
   }, [powerSimulated, uploadAnalysis]);
 
   // Compute live summary counts

@@ -144,6 +144,23 @@ export function analyzeGeoJsonData(geoJsonPayload) {
   };
 }
 
+// Apply the "Simulate Power Feed" switch. Power data that is really in the file
+// keeps its own numbers; the made-up feed is only for files without any.
+export function withPowerSwitch(dataAvailability, on) {
+  const { power } = dataAvailability;
+  if (on && power.available) return dataAvailability;
+  return {
+    ...dataAvailability,
+    power: {
+      ...power,
+      available: on,
+      count: on ? 14 : 0,
+      status: on ? 'verified' : 'missing',
+      detail: on ? '14 telemetry feeds verified (Simulated)' : 'Not Available'
+    }
+  };
+}
+
 // Compute Priority Counts from an issues list
 export function calculatePrioritySummary(issuesList) {
   let high = 0;
