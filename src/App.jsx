@@ -105,11 +105,15 @@ export default function App() {
       else low++;
     });
 
+    // These keys must match the props SummaryMetrics reads. They did not:
+    // the component was passed `summaryCounts.highPriority` and friends, which
+    // were undefined, so React fell back to its hardcoded defaults of 6/11/7.
+    // The dashboard then showed a total of 12 beside a breakdown summing to 24.
     return {
       totalIssues: issues.length,
-      high,
-      medium,
-      low,
+      highPriority: high,
+      mediumPriority: medium,
+      lowPriority: low,
       recommendationsCount: recommendations.length
     };
   }, [issues, recommendations]);
@@ -307,6 +311,8 @@ export default function App() {
     <div className="min-h-screen bg-neutral-50 text-neutral-900 flex antialiased">
       {/* Left Sidebar */}
       <Sidebar
+        issueCount={issues.length}
+        recommendationCount={recommendations.length}
         activeNav={activeNav}
         onNavigate={handleNavigate}
         datasetName={currentDataset.name}
@@ -374,6 +380,7 @@ export default function App() {
           {/* 4. Primary Infrastructure Analysis Modules (Water, Power, Healthcare, Education) */}
           <AnalysisModules
             powerAvailable={powerSimulated}
+            issues={issues}
             onFilterCategory={(cat) => {
               setCategoryFilter(cat);
               setActiveDetailTab('issues');

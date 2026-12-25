@@ -56,17 +56,17 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
    - Floating legend and reset view control
 
 5. **Summary Metrics Dashboard**
-   - Total Issues Detected: **24**
-   - High Priority: **6**
-   - Medium Priority: **11**
-   - Low Priority: **7**
-   - Recommendations Generated: **18**
+   - Total Issues Detected: **12**
+   - High Priority: **4**
+   - Medium Priority: **5**
+   - Low Priority: **3**
+   - Recommendations Generated: **6**
    - Click-to-filter interaction linking metrics to table and map
 
 6. **Primary Infrastructure Modules**
-   - 💧 **Water & Drainage**: 78.4% coverage, 3 issues detected
+   - 💧 **Water & Drainage**: 78.4% coverage, 4 issues detected
    - ⚡ **Power Outages**: Locked unavailable state when data is absent; full telemetry view when simulated
-   - 🏥 **Healthcare Services**: 68.2% 15-min catchment, 5 potential service gaps
+   - 🏥 **Healthcare Services**: 68.2% 15-min catchment, 4 potential service gaps
    - 🎓 **Education Services**: 72.1% walking radius, 4 potential service gaps
    - 🚗 Roads & 🏢 Buildings supporting infrastructure indicators
 
