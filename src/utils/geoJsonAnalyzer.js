@@ -45,6 +45,11 @@ export function classifyFeature(feature) {
   return null;
 }
 
+// The app reads the layers, counts and region of an uploaded file. Everything
+// beyond that exists for the sample dataset only, and the screens say so.
+export const NOT_WORKED_OUT =
+  'Issues, alerts, scores and recommendations are not worked out for uploaded files yet.';
+
 export function analyzeGeoJsonData(geoJsonPayload) {
   if (!geoJsonPayload || !geoJsonPayload.features || !Array.isArray(geoJsonPayload.features)) {
     throw new Error('Invalid GeoJSON: Payload must contain a FeatureCollection with an array of features.');

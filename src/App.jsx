@@ -15,6 +15,7 @@ import RecommendationsList from './components/RecommendationsList';
 import PriorityCharts from './components/PriorityCharts';
 import AnalysisHistory from './components/AnalysisHistory';
 import ReportModal from './components/ReportModal';
+import NotWorkedOut from './components/NotWorkedOut';
 
 import {
   AlertOctagon,
@@ -67,6 +68,7 @@ export default function App() {
 
   // Result of analysing an uploaded file (null while the built-in sample is loaded)
   const [uploadAnalysis, setUploadAnalysis] = useState(null);
+  const isSample = !uploadAnalysis;
 
   // Power Outage Telemetry Simulation
   const [powerSimulated, setPowerSimulated] = useState(false);
@@ -135,8 +137,11 @@ export default function App() {
 
       setCurrentDataset(customDataset);
       setUploadAnalysis(analysis);
-      // The built-in gap zones and proposed sites belong to the sample dataset only;
-      // never draw them over a user's own data.
+      // The built-in issues, recommendations, gap zones and proposed sites belong
+      // to the sample dataset only; never show them for a user's own data.
+      setIssues([]);
+      setRecommendations([]);
+      setFocusedLocation(null);
       setMapGapZones([]);
       setMapInterventions([]);
       setCurrentFileMeta({
@@ -200,9 +205,9 @@ export default function App() {
   // Switch Study Area
   const handleSelectArea = (areaId) => {
     setSelectedAreaId(areaId);
-    if (areaId === 'patiala-sector-4') {
-      handleResetToSample();
-    } else if (areaId === 'metro-east') {
+    // The study areas show the sample's data, so leave an uploaded file first.
+    handleResetToSample();
+    if (areaId === 'metro-east') {
       setCurrentFileMeta({
         name: 'metro_zone_east_density.geojson',
         size: '220.4 KB',
@@ -311,8 +316,8 @@ export default function App() {
     <div className="min-h-screen bg-neutral-50 text-neutral-900 flex antialiased">
       {/* Left Sidebar */}
       <Sidebar
-        issueCount={issues.length}
-        recommendationCount={recommendations.length}
+        issueCount={isSample ? issues.length : null}
+        recommendationCount={isSample ? recommendations.length : null}
         activeNav={activeNav}
         onNavigate={handleNavigate}
         datasetName={currentDataset.name}
@@ -324,7 +329,7 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
         <TopNavbar
-          selectedArea={selectedAreaId}
+          selectedArea={isSample ? selectedAreaId : null}
           onSelectArea={handleSelectArea}
           powerSimulated={powerSimulated}
           onTogglePowerSimulation={() => setPowerSimulated(!powerSimulated)}
@@ -362,7 +367,7 @@ export default function App() {
           </div>
 
           {/* 3. Analysis Summary Metrics Dashboard */}
-          <SummaryMetrics
+          {isSample && <SummaryMetrics
             totalIssues={summaryCounts.totalIssues}
             highPriority={summaryCounts.highPriority}
             mediumPriority={summaryCounts.mediumPriority}
@@ -375,10 +380,10 @@ export default function App() {
               const el = document.getElementById('tabbed-details-section');
               if (el) el.scrollIntoView({ behavior: 'smooth' });
             }}
-          />
+          />}
 
           {/* 4. Primary Infrastructure Analysis Modules (Water, Power, Healthcare, Education) */}
-          <AnalysisModules
+          {isSample && <AnalysisModules
             powerAvailable={powerSimulated}
             issues={issues}
             onFilterCategory={(cat) => {
@@ -388,7 +393,7 @@ export default function App() {
               if (el) el.scrollIntoView({ behavior: 'smooth' });
             }}
             onFocusGap={handleFocusOnMap}
-          />
+          />}
 
           {/* 5. Clean Tabbed Detail Section (Eliminates vertical clutter!) */}
           <div id="tabbed-details-section" className="space-y-4 pt-2">
@@ -404,7 +409,7 @@ export default function App() {
                   }`}
                 >
                   <AlertOctagon className="w-3.5 h-3.5" />
-                  <span>Detected Issues ({issues.length})</span>
+                  <span>Detected Issues{isSample && ` (${issues.length})`}</span>
                 </button>
 
                 <button
@@ -416,7 +421,7 @@ export default function App() {
                   }`}
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
-                  <span>Recommendations ({recommendations.length})</span>
+                  <span>Recommendations{isSample && ` (${recommendations.length})`}</span>
                 </button>
 
                 <button
@@ -450,7 +455,9 @@ export default function App() {
             </div>
 
             {/* Render ONLY Active Tab content for maximum cleanliness and zero clutter */}
-            {activeDetailTab === 'issues' && (
+            {!isSample && activeDetailTab !== 'history' && <NotWorkedOut />}
+
+            {isSample && activeDetailTab === 'issues' && (
               <DetectedIssuesTable
                 issues={issues}
                 categoryFilter={categoryFilter}
@@ -461,14 +468,14 @@ export default function App() {
               />
             )}
 
-            {activeDetailTab === 'recommendations' && (
+            {isSample && activeDetailTab === 'recommendations' && (
               <RecommendationsList
                 recommendations={recommendations}
                 onFocusOnMap={handleFocusOnMap}
               />
             )}
 
-            {activeDetailTab === 'visuals' && (
+            {isSample && activeDetailTab === 'visuals' && (
               <PriorityCharts
                 issues={issues}
                 powerAvailable={powerSimulated}
@@ -509,6 +516,7 @@ export default function App() {
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
         datasetName={currentDataset.name}
+        isSample={isSample}
         dataAvailability={dataAvailability}
         issues={issues}
         recommendations={recommendations}

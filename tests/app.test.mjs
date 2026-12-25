@@ -1,5 +1,5 @@
-// Runs the real app screen without a browser: the map and charts are left out,
-// and the API is a small stand-in inside this file.
+// Runs the real app screen without a browser. The API is a small stand-in inside
+// this file, the charts are left out, and the map only says what it points at.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
@@ -28,7 +28,7 @@ before(async () => {
       name: 'leave-out-map-and-charts',
       enforce: 'pre',
       resolveId: (id) => (leftOut.test(id) ? '\0left-out' : null),
-      load: (id) => (id === '\0left-out' ? 'export default () => null' : null)
+      load: (id) => (id === '\0left-out' ? 'export default (props) => props.focusedLocation?.title ?? null' : null)
     }]
   });
   ({ createElement: h } = await import('react'));
@@ -67,6 +67,25 @@ const openSample = async () => {
   (await until(() => button('sample dataset'), 'the sample button')).click();
   await until(() => button('Detected Issues ('), 'the dashboard');
 };
+// Buildings and a road in Delhi, far from the sample's Patiala.
+const delhiFile = JSON.stringify({
+  type: 'FeatureCollection',
+  features: [
+    ...[0, 1, 2].map((i) => ({
+      type: 'Feature', properties: { building: 'yes' },
+      geometry: { type: 'Polygon', coordinates: [[[77.2 + i / 1000, 28.6], [77.2005 + i / 1000, 28.6], [77.2, 28.601], [77.2 + i / 1000, 28.6]]] }
+    })),
+    { type: 'Feature', properties: { highway: 'primary' }, geometry: { type: 'LineString', coordinates: [[77.2, 28.6], [77.21, 28.61]] } }
+  ]
+});
+const upload = async (name = 'delhi.geojson') => {
+  button('Upload GeoJSON')?.click();
+  const input = await until(() => document.querySelector('input[type=file]'), 'the upload page');
+  Object.defineProperty(input, 'files', { value: [new File([delhiFile], name)] });
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  await until(() => document.querySelector('main')?.textContent.includes(name), 'the uploaded file on the dashboard');
+};
+const notWorkedOut = 'not worked out for uploaded files yet';
 const cardCount = (title) => Number(button(title).querySelector('.text-2xl').textContent);
 
 test('sample: every count matches the list it describes', async () => {
@@ -88,4 +107,68 @@ test('sample: every count matches the list it describes', async () => {
   button('Analysis History').click();
   await until(() => screen().includes('Patiala Sector 4 Analysis'), 'the history tab');
   assert.match(screen(), new RegExp(`Patiala Sector 4 Analysis.*?Recommendations:${recommendations.length}Issues Detected:${issues.length}`));
+});
+
+test('upload: nothing from the sample is shown as a result of the file', async () => {
+  await openSample();
+  const { detectedIssues: issues, recommendations } = sample;
+  button('Locate').click();
+  await until(() => screen().split(issues[0].problem).length > 2, 'the map pointing at a sample issue');
+
+  await upload();
+  const fromSample = [
+    ...issues.flatMap((i) => [i.problem, i.location]),
+    ...recommendations.flatMap((r) => [r.problemDetected, r.location, r.reason, r.suggestedAction]),
+    'Rajindra', 'Feeder 14', 'Total Issues Detected', 'Issues Detected (', 'Recommendations (', 'Severity', '% REACH',
+    'Patiala Sector 4 Core', 'Sector 4B', 'Eastern', 'September 2026'
+  ];
+  const leaks = () => fromSample.filter((text) => screen().includes(text));
+
+  assert.deepEqual(leaks(), [], 'sample results on the dashboard');
+  assert.match(screen(), /Buildings3 items.*Roads1 items/);
+  for (const tab of ['Detected Issues', 'Recommendations', 'Priority Visuals']) {
+    [...document.querySelectorAll('#tabbed-details-section button')].find((b) => b.textContent.includes(tab)).click();
+    await until(() => document.querySelector('#tabbed-details-section').textContent.includes(notWorkedOut), `the note under ${tab}`);
+    assert.deepEqual(leaks(), [], `sample results under ${tab}`);
+  }
+  assert.match(document.querySelector('aside').textContent, /Infrastructure IssuesRecommendationsPriority/);
+
+  document.querySelector('button[title=Notifications]').click();
+  await until(() => document.querySelector('header').textContent.includes(notWorkedOut), 'the note under Alerts');
+  assert.deepEqual(leaks(), [], 'sample results in the alerts');
+
+  button('Analysis History').click();
+  await until(() => screen().includes('Patiala Sector 4 Analysis'), 'the history tab');
+  assert.match(document.querySelector('#history-section').textContent, /Sample data/);
+});
+
+test('upload: the report and its download say that results are not worked out', async () => {
+  await openSample();
+  await upload();
+  button('Export').click();
+  const report = await until(() => document.querySelector('.fixed.inset-0'), 'the report');
+  assert.match(report.textContent, /3 structural footprints detected/);
+  assert.match(report.textContent, new RegExp(notWorkedOut));
+  assert.doesNotMatch(report.textContent, /Total Deficits|Severity|Rajindra|September 2026|prioritized/);
+
+  let saved;
+  URL.createObjectURL = (blob) => { saved = blob; return 'blob:report'; };
+  URL.revokeObjectURL = () => {};
+  window.HTMLAnchorElement.prototype.click = () => {};
+  button('Download JSON').click();
+  const json = JSON.parse(await saved.text());
+  assert.equal(json.studyArea, 'delhi');
+  assert.equal(json.dataAvailability.buildings.count, 3);
+  assert.match(json.note, new RegExp(notWorkedOut));
+  for (const key of ['summary', 'detectedIssues', 'recommendations']) assert.equal(json[key], undefined, key);
+});
+
+test('upload: choosing a study area goes back to the sample, not a renamed upload', async () => {
+  await openSample();
+  await upload();
+  [...document.querySelectorAll('header button')].find((b) => b.querySelector('.lucide-layers')).click();
+  (await until(() => button('Metropolitan Zone East'), 'the area list')).click();
+  await until(() => screen().includes('metro_zone_east_density.geojson'), 'the study area');
+  assert.doesNotMatch(document.querySelector('aside').textContent, /delhi/);
+  assert.equal(cardCount('Total Issues Detected'), sample.detectedIssues.length);
 });

@@ -70,6 +70,7 @@ export default function InteractiveMap({
   const layerGroupsRef = useRef({});
   const markersRef = useRef({});
   const dataBoundsRef = useRef(null);
+  const focusPopupsRef = useRef([]);
 
   const [renderStats, setRenderStats] = useState(null);
   const [place, setPlace] = useState(null);
@@ -186,6 +187,8 @@ export default function InteractiveMap({
 
     Object.values(layerGroupsRef.current).forEach((grp) => grp.clearLayers());
     markersRef.current = {};
+    // Popups opened by "Locate" are about the dataset that was open before.
+    focusPopupsRef.current.splice(0).forEach((popup) => popup.remove());
 
     const features = dataset?.geoJson?.features || [];
     const stats = { rendered: 0, skipped: 0 };
@@ -352,7 +355,7 @@ export default function InteractiveMap({
       weight: 2
     }).addTo(map);
 
-    L.popup({ autoClose: false, closeOnClick: true })
+    const popup = L.popup({ autoClose: false, closeOnClick: true })
       .setLatLng(coordinates)
       .setContent(`
         <div class="p-2.5 font-mono text-xs max-w-65">
@@ -366,6 +369,7 @@ export default function InteractiveMap({
         </div>
       `)
       .openOn(map);
+    focusPopupsRef.current.push(popup);
 
     const timer = setTimeout(() => {
       if (map.hasLayer(highlightPulse)) map.removeLayer(highlightPulse);

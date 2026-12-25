@@ -21,6 +21,8 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
 > 
 > If essential telemetry (such as power outages or drainage networks) is absent, the system **marks the respective analysis module as "Data Unavailable" and locks it** rather than interpolating or inventing false infrastructure.
 > 
+> For an uploaded file, the app shows what it reads from the file: the map, the region and the number of features in each layer. Issues, alerts, scores and recommendations are **not worked out for uploaded files yet**, and the dashboard and the report say so. The figures quoted below belong to the built-in sample.
+> 
 > A demo toggle (*"Simulate Power Feed"*) is provided in the top navigation bar so evaluators can inspect system behavior both when telemetry is missing and when live feeds are present.
 
 ---
@@ -92,7 +94,7 @@ Upload GeoJSON ➔ Detect Available Data ➔ Run Supported Analyses ➔ Detect I
    - Responsive dark-mode styling via Chart.js
 
 10. **Analysis History & Audit Reports**
-    - Archive of past sector analyses (Patiala Sector, Metro East, Greenfield District)
+    - Sample archive of past sector analyses (Patiala Sector, Metro East, Greenfield District)
     - Full report export modal with JSON download and print/PDF formatting
 
 ---

@@ -23,6 +23,7 @@ export default function AnalysisHistory({
           <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-800">
             Municipal Analysis History & Audit Log
           </h3>
+          <span className="text-[10px] text-neutral-500">Sample data</span>
         </div>
 
         <button

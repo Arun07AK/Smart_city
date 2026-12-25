@@ -10,11 +10,13 @@ import {
   ShieldAlert,
   CheckCircle2
 } from 'lucide-react';
+import { NOT_WORKED_OUT } from '../utils/geoJsonAnalyzer';
 
 export default function ReportModal({
   isOpen,
   onClose,
   datasetName,
+  isSample,
   dataAvailability,
   issues,
   recommendations,
@@ -31,17 +33,19 @@ export default function ReportModal({
       title: 'Smart City Infrastructure Analysis & Recommendation Report',
       studyArea: datasetName,
       generatedAt: new Date().toISOString(),
-      methodology: 'Strict Empirical Spatial Proximity Modeling (Zero Assumption Policy)',
       dataAvailability,
-      summary: {
-        totalIssues: issues.length,
-        highPriority: issues.filter(i => i.priority === 'HIGH').length,
-        mediumPriority: issues.filter(i => i.priority === 'MEDIUM').length,
-        lowPriority: issues.filter(i => i.priority === 'LOW').length,
-        recommendationsCount: recommendations.length
-      },
-      detectedIssues: issues,
-      recommendations: recommendations
+      ...(isSample ? {
+        methodology: 'Strict Empirical Spatial Proximity Modeling (Zero Assumption Policy)',
+        summary: {
+          totalIssues: issues.length,
+          highPriority: issues.filter(i => i.priority === 'HIGH').length,
+          mediumPriority: issues.filter(i => i.priority === 'MEDIUM').length,
+          lowPriority: issues.filter(i => i.priority === 'LOW').length,
+          recommendationsCount: recommendations.length
+        },
+        detectedIssues: issues,
+        recommendations: recommendations
+      } : { note: NOT_WORKED_OUT })
     };
 
     const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
@@ -107,13 +111,15 @@ export default function ReportModal({
                 </h2>
               </div>
               <div className="text-right text-[11px] text-neutral-500">
-                <p>Audit Date: September 2026</p>
+                {isSample && <p>Audit Date: September 2026</p>}
                 <p>Engine Standard: ISO 37120 Smart Cities</p>
               </div>
             </div>
 
             <p className="text-neutral-600 text-xs leading-relaxed">
-              This spatial infrastructure evaluation combines multi-criteria GIS distance modeling, public service catchment buffers, and building density analysis to formulate prioritized capital recommendations.
+              {isSample
+                ? 'This spatial infrastructure evaluation combines multi-criteria GIS distance modeling, public service catchment buffers, and building density analysis to formulate prioritized capital recommendations.'
+                : `Found in this file: ${Object.values(dataAvailability).filter(l => l.available).map(l => l.detail).join(', ') || 'none of the known layers'}. ${NOT_WORKED_OUT}`}
             </p>
 
             {/* Strict Integrity Warning */}
@@ -128,6 +134,7 @@ export default function ReportModal({
             )}
           </div>
 
+          {isSample && (<>
           {/* Audit Metrics Breakdown */}
           <div>
             <h4 className="font-bold text-neutral-900 uppercase text-[11px] tracking-wider mb-2">
@@ -181,6 +188,7 @@ export default function ReportModal({
               ))}
             </div>
           </div>
+          </>)}
         </div>
 
         {/* Modal Footer */}

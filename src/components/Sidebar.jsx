@@ -84,7 +84,7 @@ export default function Sidebar({
                 <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-neutral-400 group-hover:text-neutral-600'}`} />
                 <span className="truncate">{item.label}</span>
               </div>
-              {item.count !== undefined && (
+              {item.count != null && (
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                   isActive ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-500'
                 }`}>
